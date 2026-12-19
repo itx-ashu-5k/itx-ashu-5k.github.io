@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>1-Tap Outreach Launcher — Ashu Digital Studio</title>
+  <style>
+    :root { --bg:#090d16; --card:#131a29; --muted:#9aa6bc; --text:#f3f6fc; --border:#253047; }
+    * { box-sizing:border-box; }
+    body { margin:0; padding:18px; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); min-height:100vh; display:flex; align-items:center; justify-content:center; }
+    .wrap { width:100%; max-width:520px; background:var(--card); border:1px solid var(--border); border-radius:20px; padding:20px; box-shadow:0 20px 50px rgba(0,0,0,.45); }
+    h1 { font-size:18px; margin:0 0 6px; }
+    .sub { font-size:12.5px; color:var(--muted); margin:0 0 16px; line-height:1.45; }
+    .label { font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:#7dd3fc; font-weight:700; margin:10px 0 4px; }
+    .val { background:#0b101b; border:1px solid var(--border); border-radius:10px; padding:10px; font-size:13px; white-space:pre-wrap; word-break:break-word; }
+    .btns { display:grid; gap:10px; margin-top:16px; }
+    a.btn, button.btn { border:none; border-radius:12px; padding:13px 16px; font-size:14px; font-weight:700; text-align:center; text-decoration:none; cursor:pointer; display:block; width:100%; }
+    .primary { background:#ea4335; color:#fff; }
+    .gmail-int { background:#2563eb; color:#fff; }
+    .sms { background:#16a34a; color:#fff; }
+    .sec { background:#1f293d; color:#e2e8f0; font-size:12.5px; padding:10px; }
+    .row2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .toast { margin-top:10px; text-align:center; font-size:12.5px; color:#4ade80; font-weight:700; min-height:18px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1 id="title">Opening App...</h1>
+    <p class="sub" id="subtitle">Agar Gmail/SMS apne aap na khule toh niche blue/red button par tap karein — To, Subject aur Message auto-fill hai.</p>
+
+    <div id="preview"></div>
+    <div class="btns" id="actions"></div>
+    <div class="toast" id="toast"></div>
+  </div>
+
+<script>
+(function() {
+  const hash = window.location.hash ? window.location.hash.slice(1) : window.location.search.slice(1);
+  const p = new URLSearchParams(hash);
+  const to = p.get("to") || "";
+  const su = p.get("su") || "";
+  const body = p.get("body") || "";
+  const sms = p.get("sms") || "";
+
+  const toastEl = document.getElementById("toast");
+  function showToast(txt) {
+    toastEl.textContent = txt;
+    setTimeout(() => { toastEl.textContent = ""; }, 1800);
+  }
+  function cp(txt, lbl) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(() => showToast(lbl + " copied!")).catch(() => fb(txt, lbl));
+    } else { fb(txt, lbl); }
+  }
+  function fb(txt, lbl) {
+    const ta = document.createElement("textarea");
+    ta.value = txt; document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); showToast(lbl + " copied!"); } catch {}
+    ta.remove();
+  }
+  function esc(s) {
+    return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  }
+
+  const prev = document.getElementById("preview");
+  const act = document.getElementById("actions");
+
+  if (sms) {
+    document.getElementById("title").textContent = "1-Tap SMS Launcher";
+    const smsHref = "sms:" + encodeURIComponent(sms) + "?body=" + encodeURIComponent(body);
+    prev.innerHTML = '<div class="label">Phone</div><div class="val">' + esc(sms) + '</div>' +
+                     '<div class="label">Message</div><div class="val">' + esc(body) + '</div>';
+    act.innerHTML =
+      '<a class="btn sms" href="' + smsHref + '">Tap to Open Messages / SMS App</a>' +
+      '<button class="btn sec" id="cpBody">Copy Message</button>';
+    document.getElementById("cpBody").onclick = () => cp(body, "Message");
+    setTimeout(() => { window.location.href = smsHref; }, 120);
+    return;
+  }
+
+  if (!to) {
+    document.getElementById("title").textContent = "Ready";
+    document.getElementById("subtitle").textContent = "Open via a prospect card link to pre-fill Gmail or SMS.";
+    return;
+  }
+
+  document.getElementById("title").textContent = "1-Tap Gmail Composer";
+  const bodyCrlf = body.replace(/\r\n/g, "\n").replace(/\n/g, "\r\n");
+  const mailtoQuery = encodeURIComponent(to) + "?subject=" + encodeURIComponent(su) + "&body=" + encodeURIComponent(bodyCrlf);
+  const mailtoHref = "mailto:" + mailtoQuery;
+  const intentHref = "intent:" + mailtoQuery + "#Intent;scheme=mailto;package=com.google.android.gm;end";
+
+  prev.innerHTML =
+    '<div class="label">To</div><div class="val">' + esc(to) + '</div>' +
+    '<div class="label">Subject</div><div class="val">' + esc(su) + '</div>' +
+    '<div class="label">Message</div><div class="val">' + esc(body) + '</div>';
+
+  act.innerHTML =
+    '<a class="btn primary" href="' + intentHref + '">Open Gmail App (Auto-Fill)</a>' +
+    '<a class="btn gmail-int" href="' + mailtoHref + '">Open Default Mail App (mailto:)</a>' +
+    '<div class="row2">' +
+      '<button class="btn sec" id="cpTo">Copy Email</button>' +
+      '<button class="btn sec" id="cpSu">Copy Subject</button>' +
+    '</div>' +
+    '<button class="btn sec" id="cpBody">Copy Message</button>';
+
+  document.getElementById("cpTo").onclick = () => cp(to, "Email");
+  document.getElementById("cpSu").onclick = () => cp(su, "Subject");
+  document.getElementById("cpBody").onclick = () => cp(body, "Message");
+
+  setTimeout(() => { window.location.href = mailtoHref; }, 140);
+})();
+</script>
+</body>
+</html>
